@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Button } from '../../../shared/components/ui/Button'
+import { DatePicker } from '../../../shared/components/ui/DatePicker'
 import { Select } from '../../../shared/components/ui/Select'
 import type { Customer } from '../../customers/types'
 import { jobStatusSchema } from '../schemas/jobProposalSchema'
@@ -59,7 +60,12 @@ export function JobForm({ customers, initialValue, sourceDateText = '', onSave, 
       />
       {customers.length === 0 && <p className="record-form__hint">Create a customer profile before adding a job.</p>}
       <label htmlFor="job-requested-date">Requested date</label>
-      <input id="job-requested-date" type="date" value={input.requestedDate} onChange={(event) => setInput((current) => ({ ...current, requestedDate: event.target.value }))} />
+      <DatePicker
+        id="job-requested-date"
+        value={input.requestedDate}
+        onChange={(requestedDate) => setInput((current) => ({ ...current, requestedDate }))}
+        clearLabel="Clear requested date"
+      />
       {sourceDateText && !input.requestedDate && <p className="record-form__hint">The conversation mentioned “{sourceDateText}”. Choose a calendar date if it has been confirmed.</p>}
       <label htmlFor="job-status">Status</label>
       <Select

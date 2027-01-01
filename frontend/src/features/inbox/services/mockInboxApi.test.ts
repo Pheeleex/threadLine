@@ -198,7 +198,44 @@ it('creates and updates a job linked to a saved customer and persists after relo
     customerId: 'customer-sade-abiola',
     notes: 'Switched to the darker swatch',
     sourceConversationId: null,
+    requesterName: 'Amara Okeke',
+    sourceChannel: null,
+    requestedAt: expect.any(String),
+    createdAt: expect.any(String),
+    createdBy: 'Studio Ade',
+    ownerName: null,
+    internalTargetDate: null,
   })
+})
+
+it('migrates older job records without inventing missing dates or ownership', async () => {
+  const legacyJob = {
+    id: 'job-legacy-blouse',
+    workType: 'Custom blouse',
+    requestedDate: '2027-04-12',
+    requestedDateText: '',
+    status: 'Awaiting details',
+    customerId: 'customer-amara-okeke',
+    notes: '',
+    sourceConversationId: null,
+  }
+  window.localStorage.setItem('threadline.jobs.v1', JSON.stringify([legacyJob]))
+
+  const jobs = await createMockInboxApi(window.localStorage).listJobs()
+  const saved = JSON.parse(window.localStorage.getItem('threadline.jobs.v1') ?? '[]') as Array<Record<string, unknown>>
+
+  expect(jobs[0]).toMatchObject({
+    id: 'job-legacy-blouse',
+    requestedDate: '2027-04-12',
+    requesterName: null,
+    sourceChannel: null,
+    requestedAt: null,
+    createdAt: null,
+    createdBy: null,
+    ownerName: null,
+    internalTargetDate: null,
+  })
+  expect(saved[0]).toMatchObject({ requestedAt: null, internalTargetDate: null })
 })
 
 it('rejects missing job fields, invalid dates, and unknown customer links', async () => {
@@ -306,6 +343,13 @@ it('accepts a proposal only after it is linked to a saved customer', async () =>
     requestedDateText: '18 May',
     customerId: 'customer-amara-okeke',
     sourceConversationId: proposal.sourceConversationId,
+    requesterName: 'Amara Okeke',
+    sourceChannel: 'whatsapp',
+    requestedAt: null,
+    createdAt: expect.any(String),
+    createdBy: 'Studio Ade',
+    ownerName: null,
+    internalTargetDate: null,
   })
 })
 

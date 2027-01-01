@@ -4,17 +4,31 @@ import { Button } from '../../../shared/components/ui/Button'
 import type { CustomerApi } from '../../customers/api/customerApi'
 import type { Customer } from '../../customers/types'
 import { inboxApi } from '../../inbox/services/mockInboxApi'
+import type { Channel } from '../../inbox/types'
 import type { JobApi } from '../api/jobApi'
 import { JobForm } from '../components/JobForm'
 import type { Job, JobInput } from '../types'
 
 type JobsPageApi = JobApi & Pick<CustomerApi, 'listCustomers'>
+const channelLabels: Record<Channel, string> = {
+  whatsapp: 'WhatsApp',
+  instagram: 'Instagram',
+  email: 'Email',
+}
 
 function requestedDateLabel(value: string): string {
   if (!value) return 'No date set'
   const [year, month, day] = value.split('-').map(Number)
   if (!year || !month || !day) return value
   return new Date(year, month - 1, day).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function dateTimeLabel(value: string | null): string {
+  if (!value) return 'Not recorded'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? 'Not recorded'
+    : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export function JobsPage({ api = inboxApi }: { api?: JobsPageApi }) {
@@ -107,8 +121,15 @@ export function JobsPage({ api = inboxApi }: { api?: JobsPageApi }) {
             </header>
             <dl className="customer-profile-details job-profile-details">
               <div><dt>Customer</dt><dd>{customerName(selectedJob.customerId)}</dd></div>
+              <div><dt>Requester</dt><dd>{selectedJob.requesterName || 'Not recorded'}</dd></div>
+              <div><dt>Source</dt><dd>{selectedJob.sourceConversationId ? selectedJob.sourceChannel ? `${channelLabels[selectedJob.sourceChannel]} conversation` : 'Conversation · channel not recorded' : 'Created manually'}</dd></div>
               <div><dt>Status</dt><dd><span className="job-status-badge">{selectedJob.status}</span></dd></div>
               <div><dt><CalendarDays size={14} />{selectedJob.requestedDateText && !selectedJob.requestedDate ? 'Date from conversation' : 'Requested date'}</dt><dd>{selectedJob.requestedDateText && !selectedJob.requestedDate ? selectedJob.requestedDateText : requestedDateLabel(selectedJob.requestedDate)}</dd></div>
+              <div><dt>Requested at</dt><dd>{dateTimeLabel(selectedJob.requestedAt)}</dd></div>
+              <div><dt>Job record created</dt><dd>{dateTimeLabel(selectedJob.createdAt)}</dd></div>
+              <div><dt>Created by</dt><dd>{selectedJob.createdBy || 'Not recorded'}</dd></div>
+              <div><dt>Current owner</dt><dd>{selectedJob.ownerName || 'Unassigned'}</dd></div>
+              <div><dt><CalendarDays size={14} />Internal target</dt><dd>{selectedJob.internalTargetDate ? requestedDateLabel(selectedJob.internalTargetDate) : 'No target set'}</dd></div>
             </dl>
             <section className="customer-profile-notes" aria-labelledby="job-notes-title">
               <h3 id="job-notes-title">Job notes</h3>

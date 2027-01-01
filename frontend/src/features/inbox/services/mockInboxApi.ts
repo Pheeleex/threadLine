@@ -17,6 +17,7 @@ const STORAGE_KEY = DEMO_STORAGE_KEYS.conversations
 const CUSTOMER_STORAGE_KEY = DEMO_STORAGE_KEYS.customers
 const JOB_PROPOSAL_STORAGE_KEY = DEMO_STORAGE_KEYS.jobProposals
 const JOB_STORAGE_KEY = DEMO_STORAGE_KEYS.jobs
+const PROTOTYPE_STAFF_NAME = 'Studio Ade'
 const sampleConversationIds = new Set(sampleConversations.map((conversation) => conversation.id))
 const persistedConversationListSchema = z.array(
   conversationListSchema.element.extend({
@@ -121,7 +122,25 @@ function readJobs(storage: Storage): Job[] {
   }
 
   const result = jobListSchema.safeParse(parsed)
-  return result.success ? result.data : resetJobs(storage)
+  if (!result.success) return resetJobs(storage)
+
+  const sourceIdsToResolve = result.data
+    .filter((job) => job.sourceConversationId && (!job.requesterName || !job.sourceChannel))
+    .map((job) => job.sourceConversationId)
+  const sourceConversations = sourceIdsToResolve.length > 0
+    ? new Map(readConversations(storage).map((conversation) => [conversation.id, conversation]))
+    : new Map()
+  const normalized = result.data.map((job) => {
+    const source = job.sourceConversationId ? sourceConversations.get(job.sourceConversationId) : undefined
+    return {
+      ...job,
+      requesterName: job.requesterName ?? source?.customerName ?? null,
+      sourceChannel: job.sourceChannel ?? source?.channel ?? null,
+    }
+  })
+
+  if (JSON.stringify(normalized) !== saved) storage.setItem(JOB_STORAGE_KEY, JSON.stringify(normalized))
+  return normalized
 }
 
 function resetJobs(storage: Storage): Job[] {
@@ -258,6 +277,13 @@ function ensureJobForAcceptedProposal(proposal: JobProposal, storage: Storage): 
   const job: Job = jobSchema.parse({
     id: makeJobId(proposal.workType, jobs),
     sourceConversationId: proposal.sourceConversationId,
+    sourceChannel: conversation.channel,
+    requesterName: conversation.customerName,
+    requestedAt: null,
+    createdAt: new Date().toISOString(),
+    createdBy: PROTOTYPE_STAFF_NAME,
+    ownerName: null,
+    internalTargetDate: null,
     workType: proposal.workType,
     requestedDate,
     requestedDateText: requestedDate ? '' : proposal.requestedDate,
@@ -308,9 +334,18 @@ export function createMockInboxApi(storage: Storage = window.localStorage): Inbo
     async createJob(input) {
       const parsedInput = parseJobInput(input, storage)
       const jobs = readJobs(storage)
+      const customer = readCustomers(storage).find((item) => item.id === parsedInput.customerId)
+      const now = new Date().toISOString()
       const job: Job = {
         id: makeJobId(parsedInput.workType, jobs),
         sourceConversationId: null,
+        sourceChannel: null,
+        requesterName: customer?.name ?? null,
+        requestedAt: now,
+        createdAt: now,
+        createdBy: PROTOTYPE_STAFF_NAME,
+        ownerName: null,
+        internalTargetDate: null,
         requestedDateText: '',
         ...parsedInput,
       }

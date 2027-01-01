@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { createMockInboxApi } from '../../inbox/services/mockInboxApi'
@@ -19,15 +19,24 @@ it('creates a job from scratch with a selected customer, then edits it', async (
   await user.type(screen.getByLabelText('Job type'), 'Linen two-piece set')
   await user.click(screen.getByLabelText('Customer'))
   await user.click(screen.getByRole('option', { name: 'Amara Okeke' }))
-  fireEvent.change(screen.getByLabelText('Requested date', { exact: true }), { target: { value: '2027-04-12' } })
+  await user.click(screen.getByLabelText('Requested date', { exact: true }))
+  await user.click(screen.getByRole('button', { name: /Choose month and year/ }))
+  await user.click(screen.getByRole('button', { name: '2027' }))
+  await user.click(screen.getByRole('button', { name: 'Apr' }))
+  await user.click(screen.getByRole('button', { name: 'Monday, April 12, 2027' }))
   await user.click(screen.getByLabelText('Status'))
   await user.click(screen.getByRole('option', { name: 'Ready to schedule' }))
   await user.type(screen.getByLabelText('Job notes', { exact: true }), 'Natural linen, relaxed fit')
   await user.click(screen.getByRole('button', { name: 'Save job' }))
 
   expect(await screen.findByRole('heading', { name: 'Linen two-piece set' })).toBeInTheDocument()
-  expect(screen.getByText('Amara Okeke', { exact: true })).toBeInTheDocument()
+  expect(screen.getAllByText('Amara Okeke', { exact: true })).toHaveLength(2)
   expect(screen.getByText('Apr 12, 2027')).toBeInTheDocument()
+  expect(screen.getByText('Created manually')).toBeInTheDocument()
+  expect(screen.getByText('Studio Ade')).toBeInTheDocument()
+  expect(screen.getByText('Unassigned')).toBeInTheDocument()
+  expect(screen.getByText('No target set')).toBeInTheDocument()
+  expect(screen.getByText('Requested at')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Edit job' }))
   await user.click(screen.getByLabelText('Customer'))
   await user.click(screen.getByRole('option', { name: 'Sade Abiola' }))
@@ -40,6 +49,7 @@ it('creates a job from scratch with a selected customer, then edits it', async (
   const jobs = await createMockInboxApi(window.localStorage).listJobs()
   expect(jobs).toHaveLength(1)
   expect(jobs[0]?.customerId).toBe('customer-sade-abiola')
+  expect(jobs[0]?.requesterName).toBe('Amara Okeke')
 })
 
 it('requires a job type and a saved customer before saving', async () => {
